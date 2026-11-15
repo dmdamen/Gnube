@@ -1,0 +1,38 @@
+{
+ "id": "@GNOMEDesktop",
+ "channel": "GNOME",
+ "channel_id": "UCH9zoXlRn8iiaiSmuazAFZw",
+ "uploader": "GNOME",
+ "uploader_id": "@GNOMEDesktop",
+ "title": "GNOME",
+ "channel_url": "https://www.youtube.com/channel/UCH9zoXlRn8iiaiSmuazAFZw",
+ "_type": "playlist",
+ "entries": [],
+ "thumbnails": [
+  {
+   "url": "https://yt3.googleusercontent.com/9oxdo7zGCuEofTfnBIuUAf7B0ynncs-aQmgx9lXQ33VRwrJyQlHmYpH6wfczKgGYfVThQ31dhg=w1060-fcrop64=1,00005a57ffffa5a8-k-c0xffffffff-no-nd-rj",
+   "height": 175,
+   "width": 1060,
+   "preference": -10,
+   "id": "0",
+   "resolution": "1060x175"
+  },
+  {
+   "url": "https://yt3.googleusercontent.com/9oxdo7zGCuEofTfnBIuUAf7B0ynncs-aQmgx9lXQ33VRwrJyQlHmYpH6wfczKgGYfVThQ31dhg=s0",
+   "id": "banner_uncropped",
+   "preference": -5
+  },
+  {
+   "url": "https://yt3.googleusercontent.com/uI3VE4PVqvCy0xnWLqMJnEzyBUm3T8VHOCp4ee-1RxdHqKXCdUE_qXYQnpf9AfuEoIPactVyDhM=s900-c-k-c0x00ffffff-no-rj",
+   "height": 900,
+   "width": 900,
+   "id": "7",
+   "resolution": "900x900"
+  },
+  {
+   "url": "https://yt3.googleusercontent.com/uI3VE4PVqvCy0xnWLqMJnEzyBUm3T8VHOCp4ee-1RxdHqKXCdUE_qXYQnpf9AfuEoIPactVyDhM=s0",
+   "id": "avatar_uncropped",
+   "preference": 1
+  }
+ ]
+}

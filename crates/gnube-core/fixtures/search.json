@@ -1,0 +1,99 @@
+{
+ "id": "me at the zoo",
+ "title": "me at the zoo",
+ "_type": "playlist",
+ "entries": [
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "jNQXAC9IVRw",
+   "url": "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+   "title": "Me at the zoo",
+   "description": "Microplastics are accumulating in human brains at an alarming rate https://www.youtube.com/watch?v=0PT5c1z3LL8 ...",
+   "duration": 19,
+   "channel_id": "UC4QobU6STFB0P71PMvOGN5A",
+   "channel": "jawed",
+   "channel_url": "https://www.youtube.com/channel/UC4QobU6STFB0P71PMvOGN5A",
+   "uploader": "jawed",
+   "uploader_id": "@jawed",
+   "uploader_url": "https://www.youtube.com/@jawed",
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg?sqp=-oaymwE2COADEI4CSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgBvgKAAvABigIMCAAQARhVIFkoZTAP&rs=AOn4CLDkGJrAGBspJ5G6u9b7tutsHbloEg",
+     "height": 270,
+     "width": 480
+    }
+   ],
+   "timestamp": null,
+   "release_timestamp": null,
+   "availability": null,
+   "view_count": 448499283,
+   "live_status": null,
+   "channel_is_verified": true,
+   "__x_forwarded_for_ip": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "a1N4-86SAl0",
+   "url": "https://www.youtube.com/watch?v=a1N4-86SAl0",
+   "title": "Me at the zoo",
+   "description": "milan fashion week is so important, the amount of care everyone gives is fascinating. wonder whether we could do the same ...",
+   "duration": 38,
+   "channel_id": "UCYW_Y6znQObrRcAtY4PCfKQ",
+   "channel": "bianca",
+   "channel_url": "https://www.youtube.com/channel/UCYW_Y6znQObrRcAtY4PCfKQ",
+   "uploader": "bianca",
+   "uploader_id": "@biancaiannu",
+   "uploader_url": "https://www.youtube.com/@biancaiannu",
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/a1N4-86SAl0/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBygyrCtTLl7zH33VQMEqkhhH2k3Q",
+     "height": 202,
+     "width": 360
+    },
+    {
+     "url": "https://i.ytimg.com/vi/a1N4-86SAl0/hq720.jpg?sqp=-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCmvCmzndT0jhYI2QGSzAjG1MRodg",
+     "height": 404,
+     "width": 720
+    }
+   ],
+   "timestamp": null,
+   "release_timestamp": null,
+   "availability": null,
+   "view_count": 8285,
+   "live_status": null,
+   "channel_is_verified": null,
+   "__x_forwarded_for_ip": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "A1qrLO8KQiI",
+   "url": "https://www.youtube.com/watch?v=A1qrLO8KQiI",
+   "title": "me at - the zoo",
+   "description": null,
+   "duration": 32,
+   "channel_id": "UCCPGE1kAoonfPsbieW41ZZA",
+   "channel": "VvvvvaVvvvvvr",
+   "channel_url": "https://www.youtube.com/channel/UCCPGE1kAoonfPsbieW41ZZA",
+   "uploader": "VvvvvaVvvvvvr",
+   "uploader_id": "@vavr",
+   "uploader_url": "https://www.youtube.com/@vavr",
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/A1qrLO8KQiI/hqdefault.jpg?sqp=-oaymwEcCOADEI4CSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCP9Qxlon1YXBmLFQfm2okNlT0ahQ",
+     "height": 270,
+     "width": 480
+    }
+   ],
+   "timestamp": null,
+   "release_timestamp": null,
+   "availability": null,
+   "view_count": 363649,
+   "live_status": null,
+   "channel_is_verified": null,
+   "__x_forwarded_for_ip": null
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+.player { background-color: black; color: white; }
+.thumbnail { border-radius: 12px; background-color: alpha(currentColor, 0.08); }
+.video-card { padding: 6px; }
+.duration {
+  background-color: alpha(black, 0.75);
+  color: white;
+  border-radius: 6px;
+  padding: 1px 5px;
+}

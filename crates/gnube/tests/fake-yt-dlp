@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Stands in for yt-dlp in the UI tests. Usage:
+#   fake-yt-dlp FIXTURES HTTP_BASE MEDIA_DIR <yt-dlp arguments>
+# Answers from the recorded fixtures; thumbnails point at the test's HTTP
+# server and streams at local media files. Magic words in the URL or query
+# trigger failures ("fail", "unavailabl", "broken"), slowness ("slow") and
+# live streams ("liveliveliv").
+set -euo pipefail
+fixtures=$1 http=$2 media=$3
+shift 3
+args="$*"
+last=${!#}
+
+rewrite() {
+  sed -e "s#https://i[0-9]*\.ytimg\.com/vi/\([^/]*\)/[^\"]*#$http/thumb/\1.png#g" \
+      -e "s#https://media\.example/videoplayback/\([^\"]*\)#file://$media/\1.webm#g" \
+      -e "s#https://media\.example/manifest/#https://unused.example/#g" \
+      -e "s#https://yt3\.googleusercontent\.com/[^\"]*#$http/thumb/avatar.png#g"
+}
+
+fail() { echo "WARNING: ignore me" >&2; echo "ERROR: $1" >&2; exit 1; }
+
+case $args in
+  *--progress-template*)
+    out=
+    while [[ $# -gt 0 ]]; do [[ $1 == -o ]] && out=$2; shift; done
+    id=${last##*=}
+    [[ $last == *broken* ]] && fail "[youtube] $id: This video is unavailable"
+    ext=mkv
+    [[ $args == *--audio-format\ mp3* ]] && ext=mp3
+    [[ $args == *--audio-format\ m4a* ]] && ext=m4a
+    file=${out//%(title)s/Video $id}
+    file=${file//%(id)s/$id}
+    part=${file//%(ext)s/f242.webm.part}
+    file=${file//%(ext)s/$ext}
+    mkdir -p "$(dirname "$file")"
+    : > "$part"
+    echo "GNUBE-PROGRESS {\"status\": \"downloading\", \"downloaded_bytes\": 500, \"total_bytes\": 1000, \"speed\": 2048.0, \"eta\": 3}"
+    if [[ $last == *slow* ]]; then exec sleep 30; fi
+    rm -f "$part"
+    echo "GNUBE-PROGRESS {\"status\": \"finished\", \"downloaded_bytes\": 1000, \"total_bytes\": 1000}"
+    [[ $ext == mkv ]] && echo "GNUBE-PROGRESS {\"status\": \"finished\", \"downloaded_bytes\": 10, \"total_bytes\": 10}"
+    if [[ $ext == mkv ]]; then cp "$media/18.webm" "$file"; else cp "$media/251.webm" "$file"; fi
+    echo "GNUBE-FILE $file"
+    ;;
+  *ytsearch*)
+    [[ $last == *fail* ]] && fail "Unable to download webpage: offline"
+    [[ $last == *nothing* ]] && { echo '{"entries": []}'; exit 0; }
+    rewrite < "$fixtures/search.json"
+    ;;
+  *--playlist-items*)
+    [[ $last == *nochannel* ]] && fail "[youtube:tab] nochannel: This channel does not exist"
+    rewrite < "$fixtures/channel.json"
+    ;;
+  *--no-playlist*)
+    [[ $last == *unavailabl* ]] && fail "[youtube] unavailabl: This video is unavailable"
+    if [[ $last == *liveliveliv* ]]; then
+      echo '{"id": "liveliveliv", "title": "Live now", "channel": "Live", "is_live": true, "formats": []}'
+      exit 0
+    fi
+    rewrite < "$fixtures/info.json"
+    ;;
+  *) fail "fake-yt-dlp does not know: $args" ;;
+esac

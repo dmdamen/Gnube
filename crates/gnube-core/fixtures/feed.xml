@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?channel_id=UCH9zoXlRn8iiaiSmuazAFZw"/>
+ <id>yt:channel:H9zoXlRn8iiaiSmuazAFZw</id>
+ <yt:channelId>H9zoXlRn8iiaiSmuazAFZw</yt:channelId>
+ <title>GNOME</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UCH9zoXlRn8iiaiSmuazAFZw"/>
+ <author>
+  <name>GNOME</name>
+  <uri>https://www.youtube.com/channel/UCH9zoXlRn8iiaiSmuazAFZw</uri>
+ </author>
+ <published>2010-04-29T18:00:51+00:00</published>
+ <entry>
+  <id>yt:video:22-2vkTWz-s</id>
+  <yt:videoId>22-2vkTWz-s</yt:videoId>
+  <yt:channelId>UCH9zoXlRn8iiaiSmuazAFZw</yt:channelId>
+  <title>GNOME.Asia Summit 2026 - Day 2 - Track 1</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=22-2vkTWz-s"/>
+  <author>
+   <name>GNOME</name>
+   <uri>https://www.youtube.com/channel/UCH9zoXlRn8iiaiSmuazAFZw</uri>
+  </author>
+  <published>2026-11-02T00:14:12+00:00</published>
+  <updated>2026-11-02T00:14:12+00:00</updated>
+  <media:group>
+   <media:title>GNOME.Asia Summit 2026 - Day 2 - Track 1</media:title>
+   <media:content url="https://www.youtube.com/v/22-2vkTWz-s?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/22-2vkTWz-s/hqdefault.jpg" width="480" height="360"/>
+   <media:description>GNOME.Asia Summit is the featured annual GNOME conference in Asia. It focuses primarily on the GNOME desktop but also covers applications and platform development tools. The summit brings together the GNOME community in Asia to provide a forum for users, developers, foundation leaders, governments, and businesses to discuss the present technology and future developments.
+
+About the event: hhttps://events.gnome.org/event/376/
+Event Schedule : https://events.gnome.org/event/376/timetable/#20261101
+Community Chat: https://t.me/+SWAzmftW83I0YmFl</media:description>
+   <media:community>
+    <media:starRating count="23" average="5.00" min="1" max="5"/>
+    <media:statistics views="1600"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:bX0i-axEaI0</id>
+  <yt:videoId>bX0i-axEaI0</yt:videoId>
+  <yt:channelId>UCH9zoXlRn8iiaiSmuazAFZw</yt:channelId>
+  <title>GNOME Asia Summit 2026 - Day 2 - Track 2</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=bX0i-axEaI0"/>
+  <author>
+   <name>GNOME</name>
+   <uri>https://www.youtube.com/channel/UCH9zoXlRn8iiaiSmuazAFZw</uri>
+  </author>
+  <published>2026-11-02T00:14:05+00:00</published>
+  <updated>2026-11-02T00:14:05+00:00</updated>
+  <media:group>
+   <media:title>GNOME Asia Summit 2026 - Day 2 - Track 2</media:title>
+   <media:content url="https://www.youtube.com/v/bX0i-axEaI0?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/bX0i-axEaI0/hqdefault.jpg" width="480" height="360"/>
+   <media:description>GNOME.Asia Summit is the featured annual GNOME conference in Asia. It focuses primarily on the GNOME desktop but also covers applications and platform development tools. The summit brings together the GNOME community in Asia to provide a forum for users, developers, foundation leaders, governments, and businesses to discuss the present technology and future developments.
+
+About the event: https://events.gnome.org/event/376
+Event Schedule : https://events.gnome.org/event/376/timetable/#20261101
+Community Chat: https://t.me/+SWAzmftW83I0YmFl</media:description>
+   <media:community>
+    <media:starRating count="19" average="5.00" min="1" max="5"/>
+    <media:statistics views="1126"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:v15mMKtUdjU</id>
+  <yt:videoId>v15mMKtUdjU</yt:videoId>
+  <yt:channelId>UCH9zoXlRn8iiaiSmuazAFZw</yt:channelId>
+  <title>GNOME.Asia Summit 2026 - Day 1 - Track 1</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=v15mMKtUdjU"/>
+  <author>
+   <name>GNOME</name>
+   <uri>https://www.youtube.com/channel/UCH9zoXlRn8iiaiSmuazAFZw</uri>
+  </author>
+  <published>2026-10-31T17:46:48+00:00</published>
+  <updated>2026-11-08T01:20:14+00:00</updated>
+  <media:group>
+   <media:title>GNOME.Asia Summit 2026 - Day 1 - Track 1</media:title>
+   <media:content url="https://www.youtube.com/v/v15mMKtUdjU?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/v15mMKtUdjU/hqdefault.jpg" width="480" height="360"/>
+   <media:description>GNOME.Asia Summit is the featured annual GNOME conference in Asia. It focuses primarily on the GNOME desktop but also covers applications and platform development tools. The summit brings together the GNOME community in Asia to provide a forum for users, developers, foundation leaders, governments, and businesses to discuss the present technology and future developments.
+
+About the event: hhttps://events.gnome.org/event/376/
+Event Schedule : https://events.gnome.org/event/376/timetable/#20261031
+Community Chat: https://t.me/+SWAzmftW83I0YmFl</media:description>
+   <media:community>
+    <media:starRating count="47" average="5.00" min="1" max="5"/>
+    <media:statistics views="3144"/>
+   </media:community>
+  </media:group>
+ </entry>
+</feed>

@@ -1,0 +1,36 @@
+# Development image for Gnube. Everything needed to build, test, run and
+# measure coverage lives here, so nothing has to be installed on the host.
+FROM registry.fedoraproject.org/fedora:45
+
+# openh264 comes from Fedora's Cisco repository (enabled by default): it
+# decodes the H.264 streams YouTube offers as a fallback.
+RUN dnf -y install --setopt=install_weak_deps=False --enablerepo=fedora-cisco-openh264 \
+      gcc pkgconf-pkg-config git which findutils tar gzip curl unzip procps-ng \
+      gtk4-devel libadwaita-devel glib2-devel libsoup3-devel \
+      gstreamer1-devel gstreamer1-plugins-base-devel gstreamer1-plugins-base-tools \
+      gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugin-libav \
+      gstreamer1-plugin-dav1d gstreamer1-plugin-gtk4 gstreamer1-plugin-openh264 \
+      ffmpeg-free python3-pip \
+      weston mesa-dri-drivers dbus-daemon \
+      adwaita-icon-theme adwaita-sans-fonts \
+      rustup \
+    && dnf clean all
+
+# yt-dlp from PyPI: YouTube changes often, so the newest release matters more
+# than the distro's. "default" pulls in the JavaScript challenge solver; deno
+# runs it.
+RUN pip install --no-cache-dir -U "yt-dlp[default]" \
+    && curl -fsSL https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip -o /tmp/deno.zip \
+    && unzip -q /tmp/deno.zip -d /usr/local/bin && rm /tmp/deno.zip
+
+# Rust from rustup so llvm-tools matches rustc's LLVM (needed by cargo-llvm-cov).
+ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/cargo/bin:$PATH
+RUN rustup-init -y --no-modify-path --profile minimal \
+      --component clippy,rustfmt,llvm-tools-preview \
+    && curl -fsSL https://github.com/taiki-e/cargo-llvm-cov/releases/latest/download/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz \
+       | tar xz -C /opt/cargo/bin \
+    && chmod -R a+rwX /opt/rustup /opt/cargo
+
+# The dependency cache lives in a volume; keep it out of CARGO_HOME's binaries.
+ENV CARGO_HOME=/cargo PATH=/opt/cargo/bin:$PATH
+WORKDIR /src

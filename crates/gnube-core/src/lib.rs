@@ -8,6 +8,7 @@ pub mod formats;
 pub mod input;
 pub mod model;
 pub mod queue;
+pub mod sort;
 pub mod store;
 pub mod text;
 pub mod ytdlp;

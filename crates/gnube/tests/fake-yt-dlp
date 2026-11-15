@@ -54,6 +54,7 @@ case $args in
     ;;
   *--no-playlist*)
     [[ $last == *unavailabl* ]] && fail "[youtube] unavailabl: This video is unavailable"
+    [[ $last == *geoblocked* ]] && fail "[youtube] geoblocked1: The uploader has not made this video available in your country"
     if [[ $last == *liveliveliv* ]]; then
       echo '{"id": "liveliveliv", "title": "Live now", "channel": "Live", "is_live": true, "formats": []}'
       exit 0

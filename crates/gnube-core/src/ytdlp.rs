@@ -11,7 +11,14 @@ pub struct Error(pub String);
 
 pub fn search_args(query: &str, count: u32) -> Vec<String> {
     let search = format!("ytsearch{count}:{query}");
-    strings(&["--dump-single-json", "--flat-playlist", "--no-warnings", &search])
+    strings(&[
+        "--dump-single-json",
+        "--flat-playlist",
+        "--extractor-args",
+        "youtubetab:approximate_date",
+        "--no-warnings",
+        &search,
+    ])
 }
 
 pub fn info_args(url: &str) -> Vec<String> {
@@ -54,6 +61,12 @@ pub fn parse_channel(json: &str) -> Result<Channel, Error> {
         }
         _ => Err(Error("This is not a YouTube channel".into())),
     }
+}
+
+/// Whether yt-dlp failed because the video may not be watched in this
+/// country (the uploader chose so, or for copyright).
+pub fn blocked_in_country(message: &str) -> bool {
+    message.contains("in your country")
 }
 
 /// What to tell the user when yt-dlp fails, from its output.
@@ -125,6 +138,7 @@ struct RawVideo {
     channel_id: Option<String>,
     duration: Option<f64>,
     view_count: Option<u64>,
+    timestamp: Option<f64>,
     thumbnail: Option<String>,
     thumbnails: Option<Vec<RawThumbnail>>,
     ie_key: Option<String>,
@@ -151,7 +165,7 @@ impl RawVideo {
             duration: self.duration.map(|d| d.round() as u64),
             thumbnail: card.or(self.thumbnail),
             views: self.view_count,
-            published: None,
+            uploaded: self.timestamp.map(|t| t as i64),
         }
     }
 }
@@ -225,10 +239,30 @@ mod tests {
     }
 
     #[test]
+    fn videos_blocked_in_this_country() {
+        // As error_message() leaves YouTube's reasons.
+        assert!(blocked_in_country("The uploader has not made this video available in your country"));
+        assert!(blocked_in_country(
+            "Video unavailable. This video contains content from SME, who has blocked it in your country on copyright grounds"
+        ));
+        assert!(blocked_in_country("This video is not available in your country."));
+        assert!(!blocked_in_country("This video is unavailable"));
+        assert!(!blocked_in_country("Sign in to confirm your age"));
+    }
+
+    #[test]
     fn command_lines() {
         assert_eq!(
             search_args("me at the zoo", 30),
-            ["--dump-single-json", "--flat-playlist", "--no-warnings", "ytsearch30:me at the zoo"]
+            [
+                "--dump-single-json",
+                "--flat-playlist",
+                // Turns "3 weeks ago" into a date; search results have no other.
+                "--extractor-args",
+                "youtubetab:approximate_date",
+                "--no-warnings",
+                "ytsearch30:me at the zoo"
+            ]
         );
         assert_eq!(
             info_args("https://youtu.be/x"),
@@ -259,7 +293,8 @@ mod tests {
         assert_eq!(zoo.duration, Some(19));
         assert!(zoo.views.unwrap() > 400_000_000);
         assert!(zoo.thumbnail.as_deref().unwrap().starts_with("https://i.ytimg.com/vi/jNQXAC9IVRw/"));
-        assert_eq!(zoo.published, None);
+        assert_eq!(zoo.uploaded, Some(1131148800));
+        assert_eq!(results[1].uploaded, None);
     }
 
     #[test]
@@ -274,6 +309,7 @@ mod tests {
         assert_eq!(results[0].duration, Some(62));
         assert_eq!(results[0].channel, "");
         assert_eq!(results[0].thumbnail, None);
+        assert_eq!(results[0].uploaded, None);
         assert_eq!(parse_search(r#"{"title": "nothing"}"#).unwrap(), vec![]);
     }
 
@@ -285,6 +321,7 @@ mod tests {
         assert_eq!(info.summary.channel, "jawed");
         assert_eq!(info.summary.duration, Some(19));
         assert!(info.summary.thumbnail.is_some());
+        assert_eq!(info.summary.uploaded, Some(1114313512));
         assert!(info.description.starts_with("Microplastics"));
         assert!(!info.is_live);
 

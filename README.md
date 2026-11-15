@@ -3,6 +3,8 @@
 Watch and download YouTube videos in a native GNOME app (GTK 4 + libadwaita).
 
 - **Search** YouTube, or paste a link to a video or a channel (`@name` works too).
+- **Sort** videos newest first (the default), most viewed first, or unwatched first; videos
+  you have opened are marked "Watched".
 - **Watch** in the app, up to 1080p. Separate HD video and audio streams play in sync.
 - **Download** in any quality YouTube offers (2160p … 144p), or audio only as MP3 or M4A.
   Downloads run two at a time, with progress, speed and time left, and can be cancelled.

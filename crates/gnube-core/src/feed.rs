@@ -52,7 +52,7 @@ pub fn parse(xml: &str) -> Result<Vec<VideoSummary>, Error> {
                     (Some("entry"), Some("yt:videoId")) => video.id = text,
                     (Some("entry"), Some("yt:channelId")) => video.channel_id = Some(text),
                     (Some("entry"), Some("title")) => video.title = text,
-                    (Some("entry"), Some("published")) => video.published = Some(text),
+                    (Some("entry"), Some("published")) => video.uploaded = unix_time(&text),
                     (Some("author"), Some("name")) => video.channel = text,
                     _ => {}
                 }
@@ -75,9 +75,40 @@ pub fn parse(xml: &str) -> Result<Vec<VideoSummary>, Error> {
 pub fn merge(feeds: Vec<Vec<VideoSummary>>, limit: usize) -> Vec<VideoSummary> {
     let mut seen = std::collections::HashSet::new();
     let mut all: Vec<VideoSummary> = feeds.into_iter().flatten().filter(|v| seen.insert(v.id.clone())).collect();
-    all.sort_by(|a, b| b.published.cmp(&a.published));
+    all.sort_by_key(|v| std::cmp::Reverse(v.uploaded));
     all.truncate(limit);
     all
+}
+
+/// `2026-11-02T00:14:12+00:00` (as feeds write times) in seconds since 1970.
+pub fn unix_time(text: &str) -> Option<i64> {
+    let num = |range: std::ops::Range<usize>| -> Option<i64> {
+        let part = text.get(range)?;
+        if part.bytes().all(|b| b.is_ascii_digit()) { part.parse().ok() } else { None }
+    };
+    let (year, month, day) = (num(0..4)?, num(5..7)?, num(8..10)?);
+    let (hour, minute, second) = (num(11..13)?, num(14..16)?, num(17..19)?);
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return None;
+    }
+    // Fractions of a second do not matter; then Z or ±hh:mm.
+    let zone = text[19..].trim_start_matches(|c: char| c == '.' || c.is_ascii_digit());
+    let offset = match zone.as_bytes().first() {
+        Some(b'+' | b'-') => {
+            let sign = if zone.starts_with('-') { -1 } else { 1 };
+            let at = text.len() - zone.len();
+            sign * (num(at + 1..at + 3)? * 3600 + num(at + 4..at + 6)? * 60)
+        }
+        _ => 0,
+    };
+    // Days since 1970 of a date (Howard Hinnant's days_from_civil).
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+    Some(days * 86_400 + hour * 3600 + minute * 60 + second - offset)
 }
 
 #[cfg(test)]
@@ -103,7 +134,8 @@ mod tests {
         assert_eq!(v.title, "GNOME.Asia Summit 2026 - Day 2 - Track 1");
         assert_eq!(v.channel, "GNOME");
         assert_eq!(v.channel_id.as_deref(), Some("UCH9zoXlRn8iiaiSmuazAFZw"));
-        assert_eq!(v.published.as_deref(), Some("2026-11-02T00:14:12+00:00"));
+        // 2026-11-02T00:14:12+00:00
+        assert_eq!(v.uploaded, Some(1_793_578_452));
         assert_eq!(v.thumbnail.as_deref(), Some("https://i3.ytimg.com/vi/22-2vkTWz-s/hqdefault.jpg"));
         assert_eq!(v.views, Some(1600));
         assert_eq!(v.duration, None);
@@ -121,6 +153,18 @@ mod tests {
     }
 
     #[test]
+    fn times() {
+        assert_eq!(unix_time("1970-01-01T00:00:00+00:00"), Some(0));
+        assert_eq!(unix_time("2000-02-29T12:00:00Z"), Some(951_825_600));
+        assert_eq!(unix_time("2026-11-02T02:14:12+02:00"), Some(1_793_578_452));
+        assert_eq!(unix_time("2026-11-01T19:14:12-05:00"), Some(1_793_578_452));
+        assert_eq!(unix_time("2026-11-02T00:14:12.5+00:00"), Some(1_793_578_452));
+        assert_eq!(unix_time("yesterday"), None);
+        assert_eq!(unix_time("2026-13-02T00:14:12+00:00"), None);
+        assert_eq!(unix_time("2026-11-02T00:14:12+0x:00"), None);
+    }
+
+    #[test]
     fn broken_feeds() {
         assert!(parse("<feed><entry><title>x</wrong></entry></feed>").is_err());
         assert_eq!(parse("").unwrap(), vec![]);
@@ -128,11 +172,11 @@ mod tests {
 
     #[test]
     fn merged_newest_first() {
-        let v = |id: &str, at: &str| VideoSummary { id: id.into(), published: Some(at.into()), ..Default::default() };
+        let v = |id: &str, at: i64| VideoSummary { id: id.into(), uploaded: Some(at), ..Default::default() };
         let merged = merge(
             vec![
-                vec![v("a", "2026-11-02T00:00:00+00:00"), v("b", "2026-10-01T00:00:00+00:00")],
-                vec![v("c", "2026-11-10T00:00:00+00:00"), v("a", "2026-11-02T00:00:00+00:00")],
+                vec![v("a", 2_000), v("b", 1_000)],
+                vec![v("c", 3_000), v("a", 2_000)],
                 vec![VideoSummary { id: "d".into(), ..Default::default() }],
             ],
             3,

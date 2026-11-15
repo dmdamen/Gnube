@@ -2,7 +2,8 @@
 //! videos opening on top.
 
 use adw::prelude::*;
-use gtk::{gdk, gio};
+use gnube_core::sort::Sort;
+use gtk::{gdk, gio, glib};
 
 use crate::app::App;
 use crate::context::Context;
@@ -19,6 +20,12 @@ pub struct Window {
     pub subscriptions: SubscriptionsPage,
     pub downloads_page: DownloadsPage,
     pub library: LibraryPage,
+    /// Chooses the order of videos; only shown with them.
+    pub sort_button: gtk::MenuButton,
+    /// The tabs in the header.
+    pub switcher: adw::ViewSwitcher,
+    /// Notices clicks on the tab already shown, which the tabs ignore.
+    pub switcher_click: gtk::GestureClick,
     pub app: App,
 }
 
@@ -42,15 +49,52 @@ impl Window {
         stack.add_titled_with_icon(&downloads_page.widget, Some("downloads"), "Downloads", "folder-download-symbolic");
         stack.add_titled_with_icon(&library.widget, Some("library"), "Library", "folder-videos-symbolic");
 
+        let s = search.clone();
+        stack.connect_visible_child_name_notify(move |st| {
+            if st.visible_child_name().as_deref() == Some("search") {
+                s.shown();
+            }
+        });
         let (s, st) = (search.clone(), stack.clone());
         subscriptions.connect_open(move |channel| {
             st.set_visible_child_name("search");
             s.open_channel(channel);
         });
 
-        let header = adw::HeaderBar::builder()
-            .title_widget(&adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Wide).build())
+        let switcher = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Wide).build();
+        let header = adw::HeaderBar::builder().title_widget(&switcher).build();
+        // Clicking Search while on it goes back to the latest videos. Seen
+        // before the tab's own button takes the click, which would cancel
+        // this gesture's release.
+        let switcher_click = gtk::GestureClick::builder().propagation_phase(gtk::PropagationPhase::Capture).build();
+        let (st, s, sw) = (stack.clone(), search.clone(), switcher.clone());
+        switcher_click.connect_pressed(move |_, _, x, y| {
+            let on_active_tab = sw
+                .pick(x, y, gtk::PickFlags::DEFAULT)
+                .and_then(|w| w.ancestor(gtk::ToggleButton::static_type()))
+                .and_then(|b| b.downcast::<gtk::ToggleButton>().ok())
+                .is_some_and(|b| b.is_active());
+            if on_active_tab && st.visible_child_name().as_deref() == Some("search") {
+                s.go_home();
+            }
+        });
+        switcher.add_controller(switcher_click.clone());
+        let menu = gio::Menu::new();
+        for (label, sort) in
+            [("Newest", Sort::Newest), ("Most Viewed", Sort::MostViewed), ("Unwatched First", Sort::Unwatched)]
+        {
+            menu.append(Some(label), Some(&format!("win.sort::{}", sort.key())));
+        }
+        let sort_button = gtk::MenuButton::builder()
+            .icon_name("view-sort-descending-symbolic")
+            .tooltip_text("Sort Videos")
+            .menu_model(&menu)
             .build();
+        header.pack_start(&sort_button);
+        let b = sort_button.clone();
+        let show_sort = move |s: &adw::ViewStack| b.set_visible(s.visible_child_name().as_deref() == Some("search"));
+        show_sort(&stack);
+        stack.connect_visible_child_name_notify(show_sort);
         let toolbar = adw::ToolbarView::new();
         toolbar.add_top_bar(&header);
         toolbar.set_content(Some(&stack));
@@ -70,7 +114,19 @@ impl Window {
             }
         });
 
-        let w = Window { window, nav, stack, search, subscriptions, downloads_page, library, app };
+        let w = Window {
+            window,
+            nav,
+            stack,
+            search,
+            subscriptions,
+            downloads_page,
+            library,
+            sort_button,
+            switcher,
+            switcher_click,
+            app,
+        };
         w.add_actions();
         let app = w.app.clone();
         w.window.connect_close_request(move |_| {
@@ -106,7 +162,16 @@ impl Window {
                 page.toggle_fullscreen();
             }
         });
-        for action in [search, play, fullscreen] {
+        let sort =
+            gio::SimpleAction::new_stateful("sort", Some(glib::VariantTy::STRING), &self.app.sort().key().to_variant());
+        let app = self.app.clone();
+        sort.connect_activate(move |action, key| {
+            if let Some(sort) = key.and_then(|k| k.str()).and_then(Sort::from_key) {
+                action.set_state(&sort.key().to_variant());
+                app.set_sort(sort);
+            }
+        });
+        for action in [search, play, fullscreen, sort] {
             self.window.add_action(&action);
         }
     }

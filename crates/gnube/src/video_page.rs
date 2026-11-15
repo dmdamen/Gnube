@@ -239,7 +239,12 @@ impl VideoPage {
             }
             match result {
                 Ok(info) => this.show_info(info),
-                Err(e) => this.show_error("Can’t load this video", &e),
+                Err(e) => {
+                    this.show_error("Can’t load this video", &e);
+                    if gnube_core::ytdlp::blocked_in_country(&e) {
+                        this.app.mark_unavailable(&video.id);
+                    }
+                }
             }
         });
     }
@@ -248,7 +253,9 @@ impl VideoPage {
         self.title.set_text(&video.title);
         self.page.set_title(if video.title.is_empty() { "Video" } else { &video.title });
         self.channel.set_text(&video.channel);
-        self.details.set_text(&video.views.map(text::views).unwrap_or_default());
+        let details: Vec<String> =
+            video.views.map(text::views).into_iter().chain(video.uploaded.map(crate::video_grid::age)).collect();
+        self.details.set_text(&details.join(" · "));
         self.subscribe.set_sensitive(video.channel_id.is_some());
         if let Some(id) = &video.channel_id {
             show_subscribed(&self.subscribe, self.app.is_subscribed(id));

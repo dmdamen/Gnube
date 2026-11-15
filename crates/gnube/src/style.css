@@ -1,6 +1,7 @@
 .player { background-color: black; color: white; }
 .thumbnail { border-radius: 12px; background-color: alpha(currentColor, 0.08); }
 .video-card { padding: 6px; }
+.thumbnail.watched { opacity: 0.55; }
 .duration {
   background-color: alpha(black, 0.75);
   color: white;

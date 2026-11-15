@@ -1,5 +1,6 @@
 //! What Gnube remembers: subscriptions and downloaded videos, in SQLite.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use crate::model::{Channel, VideoSummary};
@@ -27,6 +28,17 @@ const SCHEMA: &str = "
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
         avatar TEXT
+    );
+    CREATE TABLE IF NOT EXISTS watched (
+        video_id TEXT PRIMARY KEY,
+        at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS unavailable (
+        video_id TEXT PRIMARY KEY
+    );
+    CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS downloads (
         path TEXT PRIMARY KEY,
@@ -92,6 +104,44 @@ impl Store {
         let mut query = self.db.prepare("SELECT id, name, avatar FROM subscriptions ORDER BY name COLLATE NOCASE")?;
         let rows = query.query_map([], |r| Ok(Channel { id: r.get(0)?, name: r.get(1)?, avatar: r.get(2)? }))?;
         Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// Remembers that a video was watched.
+    pub fn mark_watched(&self, video_id: &str) -> Result<(), Error> {
+        self.db
+            .execute("INSERT OR REPLACE INTO watched (video_id, at) VALUES (?1, strftime('%s', 'now'))", [video_id])?;
+        Ok(())
+    }
+
+    /// The ids of all videos watched.
+    pub fn watched(&self) -> Result<HashSet<String>, Error> {
+        let mut query = self.db.prepare("SELECT video_id FROM watched")?;
+        let rows = query.query_map([], |r| r.get(0))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// Remembers that a video cannot be watched in this country.
+    pub fn mark_unavailable(&self, video_id: &str) -> Result<(), Error> {
+        self.db.execute("INSERT OR IGNORE INTO unavailable (video_id) VALUES (?1)", [video_id])?;
+        Ok(())
+    }
+
+    /// The ids of the videos that cannot be watched in this country.
+    pub fn unavailable(&self) -> Result<HashSet<String>, Error> {
+        let mut query = self.db.prepare("SELECT video_id FROM unavailable")?;
+        let rows = query.query_map([], |r| r.get(0))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    pub fn setting(&self, key: &str) -> Result<Option<String>, Error> {
+        let mut query = self.db.prepare("SELECT value FROM settings WHERE key = ?1")?;
+        let mut rows = query.query_map([key], |r| r.get(0))?;
+        Ok(rows.next().transpose()?)
+    }
+
+    pub fn set_setting(&self, key: &str, value: &str) -> Result<(), Error> {
+        self.db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)", [key, value])?;
+        Ok(())
     }
 
     /// Records a download (replacing an earlier one of the same file).
@@ -233,6 +283,34 @@ mod tests {
         drop(s);
         let s = Store::open(&path).unwrap();
         assert_eq!(s.subscriptions().unwrap()[0].avatar.as_deref(), Some("https://a/logo"));
+    }
+
+    #[test]
+    fn watched_videos() {
+        let (_dir, s) = store();
+        assert!(s.watched().unwrap().is_empty());
+        s.mark_watched("abc").unwrap();
+        s.mark_watched("def").unwrap();
+        s.mark_watched("abc").unwrap();
+        assert_eq!(s.watched().unwrap(), ["abc".to_string(), "def".to_string()].into());
+    }
+
+    #[test]
+    fn videos_not_available_here() {
+        let (_dir, s) = store();
+        assert!(s.unavailable().unwrap().is_empty());
+        s.mark_unavailable("abc").unwrap();
+        s.mark_unavailable("abc").unwrap();
+        assert_eq!(s.unavailable().unwrap(), ["abc".to_string()].into());
+    }
+
+    #[test]
+    fn settings() {
+        let (_dir, s) = store();
+        assert_eq!(s.setting("sort").unwrap(), None);
+        s.set_setting("sort", "views").unwrap();
+        s.set_setting("sort", "unwatched").unwrap();
+        assert_eq!(s.setting("sort").unwrap().as_deref(), Some("unwatched"));
     }
 
     #[test]

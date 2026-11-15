@@ -12,8 +12,9 @@ pub struct VideoSummary {
     pub duration: Option<u64>,
     pub thumbnail: Option<String>,
     pub views: Option<u64>,
-    /// ISO 8601 timestamp (only feeds have it).
-    pub published: Option<String>,
+    /// When it was published, in seconds since 1970. Only approximate for
+    /// search results ("3 weeks ago").
+    pub uploaded: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]

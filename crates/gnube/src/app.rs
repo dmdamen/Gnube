@@ -1,11 +1,13 @@
 //! What every page shares: settings, storage, downloads, the player, and
 //! the way to open a video.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use adw::prelude::*;
 use gnube_core::model::{Channel, VideoSummary};
+use gnube_core::sort::Sort;
 use gnube_core::store::{LibraryItem, Store};
 
 use crate::context::Context;
@@ -29,6 +31,12 @@ struct Inner {
     last_toast: RefCell<Option<String>>,
     video_page: RefCell<Option<VideoPage>>,
     subscriptions_changed: RefCell<Vec<Rc<dyn Fn()>>>,
+    sort: Cell<Sort>,
+    watched: RefCell<HashSet<String>>,
+    /// Videos that cannot be watched in this country, never shown.
+    unavailable: RefCell<HashSet<String>>,
+    /// Told when the order of videos or the watched ones change.
+    view_changed: RefCell<Vec<Rc<dyn Fn()>>>,
 }
 
 impl App {
@@ -43,7 +51,14 @@ impl App {
             Store::open(":memory:".as_ref()).expect("an in-memory database always opens")
         });
         let store = Rc::new(store);
+        let sort = store.setting(SORT).ok().flatten().and_then(|k| Sort::from_key(&k)).unwrap_or_default();
+        let watched = store.watched().unwrap_or_default();
+        let unavailable = store.unavailable().unwrap_or_default();
         App(Rc::new(Inner {
+            sort: Cell::new(sort),
+            watched: RefCell::new(watched),
+            unavailable: RefCell::new(unavailable),
+            view_changed: RefCell::default(),
             thumbnails: Thumbnails::new(ctx.cache.clone()),
             downloads: Downloads::new(ctx.clone(), store.clone()),
             player: Player::new(&ctx.audio_sink),
@@ -106,6 +121,10 @@ impl App {
     }
 
     fn open(&self, source: Source) {
+        self.mark_watched(match &source {
+            Source::Online(video) => &video.id,
+            Source::Offline(item) => &item.video.id,
+        });
         if let Some(old) = self.0.video_page.take() {
             old.close();
             self.0.nav.pop_to_tag("main");
@@ -120,6 +139,70 @@ impl App {
         let current = self.0.video_page.borrow().as_ref().is_some_and(|p| &p.page == page);
         if current && let Some(p) = self.0.video_page.take() {
             p.close();
+        }
+    }
+
+    /// The order videos are shown in.
+    pub fn sort(&self) -> Sort {
+        self.0.sort.get()
+    }
+
+    /// Shows videos in this order from now on, also after a restart.
+    pub fn set_sort(&self, sort: Sort) {
+        self.0.sort.set(sort);
+        if let Err(e) = self.0.store.set_setting(SORT, sort.key()) {
+            self.toast(&e.to_string());
+        }
+        self.notify_view_changed();
+    }
+
+    pub fn is_watched(&self, video_id: &str) -> bool {
+        self.0.watched.borrow().contains(video_id)
+    }
+
+    pub fn watched(&self) -> std::cell::Ref<'_, HashSet<String>> {
+        self.0.watched.borrow()
+    }
+
+    fn mark_watched(&self, video_id: &str) {
+        if video_id.is_empty() || !self.0.watched.borrow_mut().insert(video_id.to_string()) {
+            return;
+        }
+        if let Err(e) = self.0.store.mark_watched(video_id) {
+            self.toast(&e.to_string());
+        }
+        self.notify_view_changed();
+    }
+
+    pub fn is_unavailable(&self, video_id: &str) -> bool {
+        self.0.unavailable.borrow().contains(video_id)
+    }
+
+    pub fn unavailable(&self) -> std::cell::Ref<'_, HashSet<String>> {
+        self.0.unavailable.borrow()
+    }
+
+    /// Hides a video that YouTube will not show in this country, for good.
+    pub(crate) fn mark_unavailable(&self, video_id: &str) {
+        if !self.0.unavailable.borrow_mut().insert(video_id.to_string()) {
+            return;
+        }
+        if let Err(e) = self.0.store.mark_unavailable(video_id) {
+            self.toast(&e.to_string());
+        }
+        self.notify_view_changed();
+    }
+
+    /// Called when the order of videos, which were watched, or which are
+    /// hidden changes.
+    pub fn connect_view_changed(&self, f: impl Fn() + 'static) {
+        self.0.view_changed.borrow_mut().push(Rc::new(f));
+    }
+
+    fn notify_view_changed(&self) {
+        let listeners: Vec<_> = self.0.view_changed.borrow().clone();
+        for listener in listeners {
+            listener();
         }
     }
 
@@ -145,6 +228,9 @@ impl App {
         self.0.subscriptions_changed.borrow_mut().push(Rc::new(f));
     }
 }
+
+/// The setting that keeps the order of videos.
+const SORT: &str = "sort";
 
 /// "Subscribe" or "Unsubscribe", styled to match.
 pub fn show_subscribed(button: &gtk::Button, subscribed: bool) {

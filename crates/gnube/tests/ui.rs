@@ -477,7 +477,10 @@ fn search_shows_results(world: &Rc<World>) {
     let cards = s.grid.cards();
     assert_eq!(cards.len(), 3);
     assert_eq!(text(&cards[0].title), "Me at the zoo");
-    assert_eq!(text(&cards[0].details), "jawed · 448.5M views");
+    // With its age, which grows; YouTube says "20 years ago".
+    let details = text(&cards[0].details);
+    assert!(details.starts_with("jawed · 448.5M views · ") && details.ends_with(" years ago"), "{details}");
+    assert_eq!(text(&cards[1].details).matches(" · ").count(), 1, "no date, no age");
     assert_eq!(text(&cards[0].duration), "0:19");
     wait_until("thumbnails", || cards.iter().all(|c| c.picture.paintable().is_some()));
 
@@ -501,6 +504,82 @@ fn search_shows_results(world: &Rc<World>) {
     assert_eq!(w.stack.visible_child_name().unwrap(), "search");
 }
 
+fn sorting_videos(world: &Rc<World>) {
+    let env = Env::new(world);
+    let w = env.window();
+    let s = &w.search;
+    // Cards by their channel: jawed's has 448M views and a date, bianca's
+    // 8K views, Vvvvva's 364K views; neither has a date.
+    let order = |s: &gnube::search_page::SearchPage| -> Vec<String> {
+        s.grid.cards().iter().map(|c| text(&c.details).split(" · ").next().unwrap().to_string()).collect()
+    };
+    let state = |w: &Window| ActionGroupExt::action_state(&w.window, "sort").unwrap().get::<String>().unwrap();
+    let sort = |key: &str| WidgetExt::activate_action(&w.window, "win.sort", Some(&key.to_variant())).unwrap();
+
+    // Newest first unless chosen otherwise; the menu is with the videos.
+    assert_eq!(state(&w), "newest");
+    assert!(w.sort_button.is_visible());
+    w.stack.set_visible_child_name("library");
+    assert!(!w.sort_button.is_visible());
+    w.stack.set_visible_child_name("search");
+    assert!(w.sort_button.is_visible());
+    s.entry.set_text("zoo");
+    s.entry.emit_activate();
+    wait_until("results", || s.stack.visible_child_name().unwrap() == "results");
+    assert_eq!(order(s), ["jawed", "bianca", "VvvvvaVvvvvvr"]);
+
+    sort("views");
+    assert_eq!(state(&w), "views");
+    assert_eq!(order(s), ["jawed", "VvvvvaVvvvvvr", "bianca"]);
+
+    // Watching a video marks it.
+    assert!(s.grid.cards().iter().all(|c| !c.watched.is_visible()));
+    s.grid.cards()[0].button.emit_clicked();
+    w.nav.pop();
+    let cards = s.grid.cards();
+    assert!(cards[0].watched.is_visible() && !cards[1].watched.is_visible());
+    sort("unwatched");
+    // Neither unwatched one has a date, so they keep YouTube's order.
+    assert_eq!(order(s), ["bianca", "VvvvvaVvvvvvr", "jawed"]);
+
+    // The choice and what was watched are kept.
+    let again = env.window();
+    assert_eq!(state(&again), "unwatched");
+    assert!(again.app.is_watched("jNQXAC9IVRw"));
+    again.window.close();
+    w.window.close();
+}
+
+fn hiding_videos_blocked_here(world: &Rc<World>) {
+    let env = Env::new(world);
+    let w = env.window();
+    let s = &w.search;
+    s.grid.set_videos(&[summary("geoblocked1"), summary(ZOO)]);
+    assert_eq!(s.grid.cards().len(), 2);
+
+    // YouTube says so when the video is opened; the page tells why, and
+    // the video is gone from the lists when coming back.
+    s.grid.cards()[0].button.emit_clicked();
+    let page = w.app.video_page().unwrap();
+    wait_until("error", || page.stack.visible_child_name().unwrap() == "error");
+    assert_eq!(page.error.description().unwrap(), "The uploader has not made this video available in your country");
+    w.nav.pop();
+    assert_eq!(s.grid.cards().len(), 1);
+    s.latest.set_videos(&[summary("geoblocked1")]);
+    assert!(s.latest.cards().is_empty());
+
+    // Other failures do not hide videos; and it is remembered.
+    w.app.open_video(summary("unavailabl1"));
+    let page = w.app.video_page().unwrap();
+    wait_until("error", || page.stack.visible_child_name().unwrap() == "error");
+    assert!(!w.app.is_unavailable("unavailabl1"));
+    w.nav.pop();
+    let again = env.window();
+    assert!(again.app.is_unavailable("geoblocked1"));
+    again.window.close();
+    w.window.close();
+}
+
 fn watching_a_video(world: &Rc<World>) {
     let env = Env::new(world);
     let w = env.window();
@@ -515,7 +594,8 @@ fn watching_a_video(world: &Rc<World>) {
     assert_eq!(text(&page.title), "Me at the zoo");
     wait_until("loaded", || page.stack.visible_child_name().unwrap() == "video");
     assert!(page.description.text().starts_with("Microplastics"));
-    assert_eq!(text(&page.details), "448.5M views");
+    let details = text(&page.details);
+    assert!(details.starts_with("448.5M views · ") && details.ends_with(" years ago"), "{details}");
     wait_until("ready", || page.seek.adjustment().upper() > 1.0);
     assert!(page.picture.paintable().is_some());
     assert!(page.picture.is_visible() && !page.audio_icon.is_visible());
@@ -666,6 +746,32 @@ fn downloading_from_the_video_page(world: &Rc<World>) {
     assert!(lib.rows().is_empty());
 }
 
+/// A click on the Search tab of the header, as the pointer would do it.
+fn click_search_tab(w: &Window) {
+    pump(100);
+    let is_search = |d: &gtk::Widget| d.downcast_ref::<gtk::Label>().is_some_and(|l| l.label() == "Search");
+    let tab = descendants(w.switcher.upcast_ref())
+        .into_iter()
+        .find(|d| d.is::<gtk::ToggleButton>() && descendants(d).iter().any(is_search))
+        .expect("a Search tab");
+    let point = tab
+        .compute_point(&w.switcher, &gtk::graphene::Point::new(tab.width() as f32 / 2.0, tab.height() as f32 / 2.0))
+        .unwrap();
+    let (x, y) = (point.x() as f64, point.y() as f64);
+    w.switcher_click.emit_by_name::<()>("pressed", &[&1i32, &x, &y]);
+}
+
+fn descendants(widget: &gtk::Widget) -> Vec<gtk::Widget> {
+    let mut all = Vec::new();
+    let mut child = widget.first_child();
+    while let Some(c) = child {
+        all.extend(descendants(&c));
+        child = c.next_sibling();
+        all.push(c);
+    }
+    all
+}
+
 fn subscriptions(world: &Rc<World>) {
     let env = Env::new(world);
     let w = env.window();
@@ -704,7 +810,8 @@ fn subscriptions(world: &Rc<World>) {
     // feed is GNOME's, served for any UC… id).
     wait_until("latest", || s.stack.visible_child_name().unwrap() == "latest");
     assert_eq!(s.latest.cards().len(), 3);
-    assert_eq!(text(&s.latest.cards()[0].details), "GNOME · 1.6K views");
+    let details = text(&s.latest.cards()[0].details);
+    assert!(details.starts_with("GNOME · 1.6K views · ") && details.ends_with(" ago"), "{details}");
     s.latest.cards()[0].button.emit_clicked();
     let page = w.app.video_page().unwrap();
     assert_eq!(text(&page.title), "GNOME.Asia Summit 2026 - Day 2 - Track 1");
@@ -748,6 +855,27 @@ fn subscriptions(world: &Rc<World>) {
     assert_eq!(text(&s.channel_name), "jawed");
     assert_eq!(s.channel_subscribe.label().unwrap(), "Unsubscribe");
     assert_eq!(s.grid.cards().len(), 3);
+    // Coming back to Search leaves the channel for the latest videos...
+    w.stack.set_visible_child_name("subscriptions");
+    w.stack.set_visible_child_name("search");
+    assert_eq!(s.stack.visible_child_name().unwrap(), "latest");
+    // ...but keeps what was searched for.
+    s.entry.set_text("zoo");
+    s.entry.emit_activate();
+    wait_until("results", || s.stack.visible_child_name().unwrap() == "results");
+    w.stack.set_visible_child_name("library");
+    w.stack.set_visible_child_name("search");
+    assert_eq!(s.stack.visible_child_name().unwrap(), "results");
+    assert_eq!(s.entry.text(), "zoo");
+    // Clicking the Search tab while on it goes back to the latest videos.
+    click_search_tab(&w);
+    assert_eq!(s.stack.visible_child_name().unwrap(), "latest");
+    assert_eq!(s.entry.text(), "");
+    subs.tiles()[1].button.emit_clicked();
+    wait_until("channel again", || s.stack.visible_child_name().unwrap() == "results");
+    click_search_tab(&w);
+    assert_eq!(s.stack.visible_child_name().unwrap(), "latest");
+    assert!(!s.channel_bar.is_visible());
 
     // Unsubscribe both, from the menu a right click opens.
     let tile = subs.tiles()[1].clone();
@@ -759,6 +887,7 @@ fn subscriptions(world: &Rc<World>) {
     subs.tiles()[0].unsubscribe.emit_clicked();
     assert!(w.app.store().subscriptions().unwrap().is_empty());
     assert_eq!(subs.stack.visible_child_name().unwrap(), "empty");
+    s.entry.set_text("");
     s.entry.emit_activate();
     wait_until("start", || s.stack.visible_child_name().unwrap() == "start");
     assert!(s.latest.cards().is_empty());
@@ -811,6 +940,8 @@ fn main() {
         ("player", player),
         ("downloads", downloads),
         ("search_shows_results", search_shows_results),
+        ("sorting_videos", sorting_videos),
+        ("hiding_videos_blocked_here", hiding_videos_blocked_here),
         ("watching_a_video", watching_a_video),
         ("opening_links_and_failures", opening_links_and_failures),
         ("downloading_from_the_video_page", downloading_from_the_video_page),

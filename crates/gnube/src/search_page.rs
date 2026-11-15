@@ -31,6 +31,8 @@ pub struct SearchPage {
     channel: Rc<std::cell::RefCell<Option<Channel>>>,
     generation: Rc<Cell<u64>>,
     latest_generation: Rc<Cell<u64>>,
+    /// Showing a channel picked on the Subscriptions page, not a search.
+    picked_channel: Rc<Cell<bool>>,
     app: App,
 }
 
@@ -116,6 +118,7 @@ impl SearchPage {
             channel: Rc::default(),
             generation: Rc::default(),
             latest_generation: Rc::default(),
+            picked_channel: Rc::default(),
             app: app.clone(),
         };
         let p = page.clone();
@@ -140,6 +143,7 @@ impl SearchPage {
     }
 
     fn go(&self, text: &str) {
+        self.picked_channel.set(false);
         let generation = self.generation.get() + 1;
         self.generation.set(generation);
         match classify(text) {
@@ -176,9 +180,28 @@ impl SearchPage {
         let generation = self.generation.get() + 1;
         self.generation.set(generation);
         self.entry.set_text("");
+        self.picked_channel.set(true);
         self.stack.set_visible_child_name("loading");
         let (this, channel) = (self.clone(), channel.clone());
         glib::spawn_future_local(async move { this.show_channel(generation, Ok(channel)).await });
+    }
+
+    /// The page is shown again: a channel picked on the Subscriptions page
+    /// makes way for the latest videos; searches stay.
+    pub fn shown(&self) {
+        if self.picked_channel.get() {
+            self.go_home();
+        }
+    }
+
+    /// Back to the latest videos, with an empty search.
+    pub fn go_home(&self) {
+        self.picked_channel.set(false);
+        self.generation.set(self.generation.get() + 1);
+        self.entry.set_text("");
+        self.channel_bar.set_visible(false);
+        self.channel.take();
+        self.show_start();
     }
 
     async fn show_channel(&self, generation: u64, channel: Result<Channel, String>) {

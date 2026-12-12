@@ -8,6 +8,8 @@
 #   ./dev.sh quick [args] cargo test without coverage, for fast red/green loops
 #   ./dev.sh run          start Gnube on this Wayland session; downloads land in
 #                         ~/Videos/Gnube, app data in ~/.cache/gnube-dev/home
+#   ./dev.sh run-local    build in the container, run Gnube natively on this machine
+#                         (needs yt-dlp on PATH; uses your real app data)
 #   ./dev.sh screenshots  run Gnube against the real YouTube in a headless
 #                         compositor; saves target/screenshots/*.png (--dark)
 #   ./dev.sh update-ytdlp refresh yt-dlp in the image (YouTube changes often)
@@ -78,6 +80,13 @@ case ${1:-} in
   shell)
     in_container -it -- bash
     ;;
+  run-local)
+    # Built in the container (Fedora 45 like this machine), run natively on the
+    # host: real GPU, session bus, keyring and your own settings and data.
+    shift
+    in_container -- cargo build --release -p gnube
+    exec target/release/gnube "$@"
+    ;;
   run)
     home=$HOME/.cache/gnube-dev/home
     videos=$HOME/Videos/Gnube
@@ -116,7 +125,7 @@ case ${1:-} in
     echo "Removed Gnube from ~/.local"
     ;;
   *)
-    sed -n '2,18p' "$0"
+    sed -n '2,20p' "$0"
     exit 1
     ;;
 esac

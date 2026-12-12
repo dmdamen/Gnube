@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- screen with a shadow -->
+  <rect x="10" y="22" width="108" height="80" rx="14" fill="#1a5fb4"/>
+  <rect x="10" y="16" width="108" height="80" rx="14" fill="#3584e4"/>
+  <rect x="18" y="24" width="92" height="64" rx="8" fill="#241f31"/>
+  <!-- play -->
+  <path d="M52 40 L80 56 L52 72 Z" fill="#ffffff"/>
+  <!-- download badge -->
+  <circle cx="98" cy="100" r="22" fill="#2ec27e" stroke="#ffffff" stroke-width="4"/>
+  <path d="M98 87 V108 M88 99 L98 109 L108 99" fill="none" stroke="#ffffff" stroke-width="6"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

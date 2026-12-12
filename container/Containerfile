@@ -11,7 +11,7 @@ RUN dnf -y install --setopt=install_weak_deps=False --enablerepo=fedora-cisco-op
       gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugin-libav \
       gstreamer1-plugin-dav1d gstreamer1-plugin-gtk4 gstreamer1-plugin-openh264 \
       ffmpeg-free python3-pip \
-      weston mesa-dri-drivers dbus-daemon \
+      weston mesa-dri-drivers dbus-daemon desktop-file-utils \
       adwaita-icon-theme adwaita-sans-fonts \
       rustup \
     && dnf clean all

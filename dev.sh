@@ -11,6 +11,9 @@
 #   ./dev.sh screenshots  run Gnube against the real YouTube in a headless
 #                         compositor; saves target/screenshots/*.png (--dark)
 #   ./dev.sh update-ytdlp refresh yt-dlp in the image (YouTube changes often)
+#   ./dev.sh install      build natively and install into ~/.local, with its
+#                         launcher and icon in the app grid
+#   ./dev.sh uninstall    remove what install put in ~/.local
 #   ./dev.sh cargo ...    any cargo command inside the container
 #   ./dev.sh shell        interactive shell in the container
 set -euo pipefail
@@ -19,6 +22,10 @@ cd "$(dirname "$0")"
 IMAGE=${IMAGE:-localhost/gnube-dev}
 COVERAGE_MIN=${COVERAGE_MIN:-95}
 IGNORE='crates/gnube/src/main.rs'
+APP_ID=io.github.dmdamen.Gnube
+BIN=$HOME/.local/bin/gnube
+DESKTOP=$HOME/.local/share/applications/$APP_ID.desktop
+ICON=$HOME/.local/share/icons/hicolor/scalable/apps/$APP_ID.svg
 
 # in_container [podman options --] command...
 in_container() {
@@ -49,6 +56,7 @@ case ${1:-} in
     ;;
   test)
     in_container -- bash -euc "$HEADLESS
+      desktop-file-validate data/$APP_ID.desktop
       cargo fmt --all --check
       cargo clippy --workspace --all-targets -- -D warnings
       cargo llvm-cov --workspace --html --ignore-filename-regex '$IGNORE'
@@ -90,8 +98,25 @@ case ${1:-} in
       -e PULSE_SERVER=unix:/tmp/xdg/pulse/native -e GSETTINGS_BACKEND=keyfile \
       -- cargo run --release -p gnube
     ;;
+  install)
+    # A native build: the image is Fedora 45 like this machine, so the binary
+    # uses the GTK, libadwaita and GStreamer that are already installed here.
+    in_container -- cargo build --release -p gnube
+    install -Dm755 target/release/gnube "$BIN"
+    sed "s|^Exec=gnube$|Exec=$BIN|" data/$APP_ID.desktop | install -Dm644 /dev/stdin "$DESKTOP"
+    install -Dm644 data/icons/$APP_ID.svg "$ICON"
+    # GNOME Shell only rescans folders whose timestamp changed.
+    touch "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor" "$(dirname "$ICON")"
+    echo "Installed $BIN (find \"Gnube\" in the app grid)"
+    command -v yt-dlp >/dev/null || echo "Note: yt-dlp is not on PATH; Gnube needs it to search and play."
+    ;;
+  uninstall)
+    rm -f "$BIN" "$DESKTOP" "$ICON"
+    touch -c "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor"
+    echo "Removed Gnube from ~/.local"
+    ;;
   *)
-    sed -n '2,15p' "$0"
+    sed -n '2,18p' "$0"
     exit 1
     ;;
 esac

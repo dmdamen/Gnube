@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Gnube
+Comment=Watch and download online videos
+Exec=gnube
+Icon=io.github.dmdamen.Gnube
+Terminal=false
+Type=Application
+Categories=GNOME;GTK;AudioVideo;Video;Player;
+Keywords=video;youtube;download;watch;subscriptions;
+StartupNotify=true
+DBusActivatable=false

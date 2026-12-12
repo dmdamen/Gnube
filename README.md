@@ -2,6 +2,12 @@
 
 Watch and download YouTube videos in a native GNOME app (GTK 4 + libadwaita).
 
+![Searching YouTube](docs/screenshots/search.png)
+
+| Watching | Downloads |
+|---|---|
+| ![Watching a video](docs/screenshots/video.png) | ![Downloads in progress](docs/screenshots/downloads.png) |
+
 - **Search** YouTube, or paste a link to a video or a channel (`@name` works too).
 - **Sort** videos newest first (the default), most viewed first, or unwatched first; videos
   you have opened are marked "Watched".
@@ -29,6 +35,17 @@ in a podman container (`container/Containerfile`, Fedora 45).
 The window opens on your Wayland session, with sound through PipeWire/PulseAudio.
 Downloads go to `~/Videos/Gnube`; subscriptions and the library are kept in
 `~/.cache/gnube-dev/home`.
+
+### Installing
+
+```sh
+./dev.sh install     # native release build into ~/.local/bin, launcher + icon in the app grid
+./dev.sh uninstall   # removes them again
+```
+
+The binary is built in the container (Fedora 45, like the host) and uses the host's GTK,
+libadwaita and GStreamer. Installed, Gnube keeps its data in the normal places (`~/.local/share`)
+and needs `yt-dlp` on `PATH`; `install` warns if it is missing.
 
 YouTube changes often. When searching or playing stops working, refresh yt-dlp:
 
@@ -74,5 +91,5 @@ The coverage report is in `target/llvm-cov/html`. Only `main.rs` is left out of 
 
 - Live streams cannot be played.
 - No captions, playlists, comments or account login.
-- No Flatpak yet. Running outside the container needs yt-dlp, ffmpeg and the
-  GStreamer plugins on the host.
+- Installed natively, Gnube uses the host's yt-dlp, ffmpeg and GStreamer plugins
+  (the container has its own for `./dev.sh run`).

@@ -5,7 +5,7 @@ members = ["crates/gnube-core", "crates/gnube"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-license = "GPL-3.0-or-later"
+license = "GPL-2.0-only"
 
 [workspace.dependencies]
 gnube-core = { path = "crates/gnube-core" }

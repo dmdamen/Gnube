@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.dmdamen.Gnube</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-only</project_license>
+  <name>Gnube</name>
+  <summary>Watch and download online videos</summary>
+  <description>
+    <p>
+      Watch and download YouTube videos in a native GNOME app, written in Rust
+      with GTK 4 and libadwaita.
+    </p>
+    <ul>
+      <li>Search YouTube, or paste a link to a video or a channel</li>
+      <li>Watch in the app, up to 1080p</li>
+      <li>Download in any quality, or audio only as MP3 or M4A</li>
+      <li>Play downloaded videos without a connection</li>
+      <li>Follow channels without a Google account</li>
+    </ul>
+  </description>
+  <url type="homepage">https://github.com/dmdamen/Gnube</url>
+  <launchable type="desktop-id">io.github.dmdamen.Gnube.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/dmdamen/Gnube/main/docs/screenshots/search.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-11-15"/>
+  </releases>
+</component>

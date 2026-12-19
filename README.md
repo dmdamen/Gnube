@@ -93,3 +93,7 @@ The coverage report is in `target/llvm-cov/html`. Only `main.rs` is left out of 
 - No captions, playlists, comments or account login.
 - Installed natively, Gnube uses the host's yt-dlp, ffmpeg and GStreamer plugins
   (the container has its own for `./dev.sh run`).
+
+## License
+
+GPL-2.0-only. See [LICENSE](LICENSE).

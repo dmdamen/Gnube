@@ -29,6 +29,7 @@ RUN rustup-init -y --no-modify-path --profile minimal \
       --component clippy,rustfmt,llvm-tools-preview \
     && curl -fsSL https://github.com/taiki-e/cargo-llvm-cov/releases/latest/download/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz \
        | tar xz -C /opt/cargo/bin \
+    && cargo install --locked cargo-mutants \
     && chmod -R a+rwX /opt/rustup /opt/cargo
 
 # The dependency cache lives in a volume; keep it out of CARGO_HOME's binaries.

@@ -6,6 +6,10 @@
 #   ./dev.sh test         fmt + clippy + all tests with the 95% coverage gate
 #                         (HTML report in target/llvm-cov/html)
 #   ./dev.sh quick [args] cargo test without coverage, for fast red/green loops
+#   ./dev.sh mutants [FILE...]  mutation-test the workspace (or just FILE...):
+#                         every surviving mutant is code no test guards
+#   ./dev.sh mutants --diff     the same, for the lines changed since HEAD
+#   ./dev.sh check        test + mutants --diff (run before every commit)
 #   ./dev.sh run          start Gnube on this Wayland session; downloads land in
 #                         ~/Videos/Gnube, app data in ~/.cache/gnube-dev/home
 #   ./dev.sh run-local    build in the container, run Gnube natively on this machine
@@ -35,7 +39,9 @@ in_container() {
   while [[ $# -gt 0 && $1 != -- ]]; do opts+=("$1"); shift; done
   [[ ${1:-} == -- ]] && shift
   podman image exists "$IMAGE" || podman build -t "$IMAGE" -f container/Containerfile container
-  podman run --rm --userns=keep-id --security-opt label=disable \
+  # The memory cap stops a test that allocates without end (a mutant that
+  # breaks a loop, say) from taking the whole machine down with it.
+  podman run --rm --userns=keep-id --security-opt label=disable --memory 8g --memory-swap 8g \
     -v "$PWD":/src -v gnube-cargo:/cargo -w /src \
     -e CARGO_TERM_COLOR=always "${opts[@]}" "$IMAGE" "$@"
 }
@@ -49,6 +55,43 @@ HEADLESS='
   for _ in $(seq 50); do [[ -S $XDG_RUNTIME_DIR/wayland-test ]] && break; sleep 0.1; done
 '
 
+test_gate() {
+  in_container -- bash -euc "$HEADLESS
+      desktop-file-validate data/$APP_ID.desktop
+      cargo fmt --all --check
+      cargo clippy --workspace --all-targets -- -D warnings
+      cargo llvm-cov --workspace --html --ignore-filename-regex '$IGNORE'
+      cargo llvm-cov report --summary-only --ignore-filename-regex '$IGNORE' \
+        --fail-under-lines $COVERAGE_MIN"
+}
+
+# cargo-mutants breaks the code one small change at a time and fails if the
+# tests still pass. Results land in target/mutants.out. A timeout is a planted
+# bug that made a test hang: the tests did not pass, so it counts as caught
+# (cargo-mutants exits 3 when timeouts were the only trouble).
+mutants() {
+  local args=()
+  if [[ ${1:-} == --diff ]]; then
+    mkdir -p target
+    { git diff HEAD -- crates
+      git ls-files --others --exclude-standard -- crates | while read -r f; do
+        git diff --no-index /dev/null "$f" || true
+      done; } > target/mutants.diff
+    if [[ ! -s target/mutants.diff ]]; then
+      echo "mutants: no changes under crates/ since HEAD"
+      return
+    fi
+    args=(--in-diff target/mutants.diff)
+  else
+    for f in "$@"; do args+=(--file "$f"); done
+  fi
+  local status=0
+  in_container -- bash -euc "$HEADLESS cargo mutants --workspace --output target --no-shuffle \"\$@\"" \
+    bash "${args[@]}" || status=$?
+  [[ $status == 3 ]] && return 0
+  return "$status"
+}
+
 case ${1:-} in
   image)
     podman build -t "$IMAGE" -f container/Containerfile container
@@ -57,13 +100,15 @@ case ${1:-} in
     podman build --no-cache -t "$IMAGE" -f container/Containerfile container
     ;;
   test)
-    in_container -- bash -euc "$HEADLESS
-      desktop-file-validate data/$APP_ID.desktop
-      cargo fmt --all --check
-      cargo clippy --workspace --all-targets -- -D warnings
-      cargo llvm-cov --workspace --html --ignore-filename-regex '$IGNORE'
-      cargo llvm-cov report --summary-only --ignore-filename-regex '$IGNORE' \
-        --fail-under-lines $COVERAGE_MIN"
+    test_gate
+    ;;
+  mutants)
+    shift
+    mutants "$@"
+    ;;
+  check)
+    test_gate
+    mutants --diff
     ;;
   quick)
     shift
@@ -127,7 +172,7 @@ case ${1:-} in
     echo "Removed Gnube from ~/.local"
     ;;
   *)
-    sed -n '2,20p' "$0"
+    sed -n '2,24p' "$0"
     exit 1
     ;;
 esac

@@ -64,6 +64,8 @@ YouTube changes often. When searching or playing stops working, refresh yt-dlp:
 
 ```sh
 ./dev.sh test          # rustfmt, clippy, all tests, fails below 95% line coverage
+./dev.sh mutants       # mutation testing (cargo-mutants); --diff for changes since HEAD
+./dev.sh check         # test + mutants --diff: run before every commit
 ./dev.sh quick [name]  # tests without coverage, for red/green loops
 ./dev.sh screenshots   # drive the app against the real YouTube; PNGs in target/screenshots
 ./dev.sh shell         # a shell in the container

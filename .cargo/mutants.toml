@@ -1,0 +1,6 @@
+# cargo-mutants settings (./dev.sh mutants, ./dev.sh check). Every exclusion
+# here is a mutant no test can catch because it changes nothing observable;
+# give the reason with each, and prefer rewriting the code so the mutant
+# cannot arise.
+# main.rs only starts the application; coverage leaves it out too.
+exclude_globs = ["**/main.rs"]

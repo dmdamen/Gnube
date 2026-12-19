@@ -116,12 +116,14 @@ case ${1:-} in
     install -Dm644 data/icons/$APP_ID.svg "$ICON"
     # GNOME Shell only rescans folders whose timestamp changed.
     touch "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor" "$(dirname "$ICON")"
+    update-desktop-database "$HOME/.local/share/applications"
     echo "Installed $BIN (find \"Gnube\" in the app grid)"
     command -v yt-dlp >/dev/null || echo "Note: yt-dlp is not on PATH; Gnube needs it to search and play."
     ;;
   uninstall)
     rm -f "$BIN" "$DESKTOP" "$ICON"
     touch -c "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor"
+    update-desktop-database "$HOME/.local/share/applications"
     echo "Removed Gnube from ~/.local"
     ;;
   *)
